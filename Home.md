@@ -1,9 +1,9 @@
 # WIKI - KaNN™ Model Zoo
 
-<img width="40%" src="./materials/kalray_logo.png"></a></br>
+<img width="30%" src="./materials/mppa-processor.jpg"></a></br>
 
 ![ACE-6.1.0](https://img.shields.io/badge/MMPA--Coolidge2-ACE--6.1.0-g) ![KaNN-5.6.0](https://img.shields.io/badge/KaNN--5.6.0-red)
-![Classification](https://img.shields.io/badge/Classification-27-blue) ![Object-Detection](https://img.shields.io/badge/Object%20Detection-42-blue) ![Segmentation](https://img.shields.io/badge/Segmentation-9-blue)</br>
+![Classification](https://img.shields.io/badge/Classification-27-blue) ![Object-Detection](https://img.shields.io/badge/Object%20Detection-41-blue) ![Segmentation](https://img.shields.io/badge/Segmentation-9-blue)</br>
 
 The Kalray KaNN™ Model Zoo repository offers a collection of neural network models **ready to compile & run** on Kalray's MPPA®
 manycore processor. Coolidge V2, the 3rd and latest generation of our MPPA®, is a dedicated processor for **AI applications**.
@@ -25,6 +25,7 @@ KaNN™ Model Zoo complements the KaNN™ SDK, which streamlines model generatio
     - [Steps to evaluate the accuracy of a generated neural network (object-detection)](#steps-to-evaluate-the-accuracy-of-a-generated-neural-network-object-detection)
   - [Custom Layers for extended neural network support](#custom-layers-for-extended-neural-network-support)
   - [Jupyter Notebooks](#jupyter-notebooks)
+  - [Automated tests, benchmark](#automated-tests-benchmark)
 
 ## KaNN™ framework description
 
@@ -164,15 +165,6 @@ or
 > Do not hesitate to generate and run a model quickly with the following manner:
 
 ```bash
-# $ kann generate --model=<HF_REPO_ID>/<FILENAME.onnx> -d <GEN_DIR>
-kann generate --model=Kalray/yolov8/yolov8n.onnx -d yolov8n
-
-# then, $ kann run <GEN_DIR>
-kann run yolov8n
-```
-
-The following method, the fastest, can be realized too:
-```bash
 # $ kann run --model=<HF_REPO_ID>/<FILENAME.onnx>
 kann run --model=Kalray/yolov8/yolov8n.onnx
 ```
@@ -189,6 +181,17 @@ the OpenCV Python API.
 ./run demo yolov8n ./utils/sources/cat.jpg
 ```
 
+> [!CAUTION]
+> `./run demo` is a wrapper to `./utils/kann_video_demo.py` python script.
+> Please, consider that:
+> 1. This script is a demonstrator to include a pre-processing and
+>    post-processing with the inference of a model on the MPPA.
+> 2. This script is dedicated to a **HOST+k300-board** environment, but
+>    processes are not masked. It means that performance is not efficient.
+> 3. Using **TurboCard4**, it would be functional, but 1 pipeline is dedicated to
+>    1 MPPA. So, 4 streams on TC4 need to be opened to use all processors available.
+>    NB: PCIe time transfer is decreased to x4 instead x16 lanes in PCIe-GEN4.
+
 All timings are logged by the video demo script, and reported such as:
 + read : time to import frame
 + pre  : pre processing time
@@ -198,6 +201,9 @@ All timings are logged by the video demo script, and reported such as:
 + draw : draw annotation on input frame
 + show : time to display the image though opencv
 + total: sum of the previous timings
+
+> [!TIP]
+> Interested to run faster ? please contact our support to optimize your use case at support@kalrayinc.com
 
 To disable the L2 cache at runtime add the `--l2-off` argument (automatically detected):
 ```bash
@@ -457,6 +463,38 @@ A new window will appear such as
 Finally, select & click to `Run` > `Run All Cells (Shift+Enter)` to execute all commands in-line ...
 et voilà 😃. Don't forget restart the kernel if needed and to kill the jupyter notebook server once you're done.
 
+
+## Automated tests, benchmark
+
+From this repository, an automated script can run all models available in kann-model-zoo.
+
+> [!CAUTION]
+> All models will be executed WITHOUT fine tuned parameters (in YAML file).
+> Please consider that final performance reported is not the best you could reach.
+> However, it would give you a first idea of the MPPA performance, its functionality and accuracy
+
+> [!TIP]
+> Interested to run faster ? please contact our support to optimize your use case at support@kalrayinc.com
+
+The command to run all models in this reposotry is:
+```
+python3 valid/jenkins/unit_tests.py --build-dir=./build
+```
+
+Finally a CSV report is available at `./build/logs/report/report.csv` as shown below (as MD table):
+
+| test_id       | family | name                | framework | dtype | cfg_file                                                                | gen_status | infer_status | host_fps | mppa_fps | cycles    | demo_mppa_status | score_mppa | pred_mppa                  | bbox_mppa | demo_cpu_status | score_cpu | pred_cpu                   | bbox_cpu | accuracy |
+| ------------- | ------ | ------------------- | --------- | ----- | ----------------------------------------------------------------------- | ---------- | ------------ | -------- | -------- | --------- | ---------------- | ---------- | -------------------------- | --------- | --------------- | --------- | -------------------------- | -------- | -------- |
+| class-0000f16 | class  | alexnet_f16         | ONNX      | fp16  | /***/networks/classifiers/alexnet/onnx/alexnet_f16.yaml                 | True       | True         | 221.3    | 227.9    | 4,387,226 | True             | 0.49       | n02123159 tiger cat        | None      | True            | 0.49      | n02123159 tiger cat        | None     | 1.0      |
+| class-0001f16 | class  | densenet_121_f16    | ONNX      | fp16  | /***/networks/classifiers/densenet-121/onnx/densenet_121_f16.yaml       | True       | True         | 252.0    | 259.7    | 3,850,302 | True             | 0.385      | n02123045 tabby, tabby cat | None      | True            | 0.384     | n02123045 tabby, tabby cat | None     | 0.997    |
+| class-0002f16 | class  | densenet_169_f16    | ONNX      | fp16  | /***/networks/classifiers/densenet-169/onnx/densenet_169_f16.yaml       | True       | True         | 182.6    | 187.5    | 5,330,580 | True             | 0.529      | n02123045 tabby, tabby cat | None      | True            | 0.528     | n02123045 tabby, tabby cat | None     | 0.998    |
+| class-0003f16 | class  | efficientnet_b0_f16 | ONNX      | fp16  | /***/networks/classifiers/efficientnet-b0/onnx/efficientnet_b0_f16.yaml | True       | True         | 154.8    | 160.1    | 6,244,827 | True             | 0.332      | n02123045 tabby, tabby cat | None      | True            | 0.334     | n02123045 tabby, tabby cat | None     | 0.994    |
+...
+
+Otherwise, you could focus on particular networks, such as:
+```
+python3 valid/jenkins/unit_tests.py -c object-detection -i yolov5 --build-dir=./build
+```
 
 Authors:
  + Quentin Muller <qmuller@kalrayinc.com>
