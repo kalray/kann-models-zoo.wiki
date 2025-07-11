@@ -1,6 +1,6 @@
-# WIKI - KaNN™ Model Zoo
+<img width="30%" src="./materials/kalray_logo.png"></a></br>
 
-<img width="30%" src="./materials/mppa-processor.jpg"></a></br>
+# WIKI - KaNN™ Model Zoo
 
 ![ACE-6.1.0](https://img.shields.io/badge/MMPA--Coolidge2-ACE--6.1.0-g) ![KaNN-5.6.0](https://img.shields.io/badge/KaNN--5.6.0-red)
 ![Classification](https://img.shields.io/badge/Classification-27-blue) ![Object-Detection](https://img.shields.io/badge/Object%20Detection-41-blue) ![Segmentation](https://img.shields.io/badge/Segmentation-9-blue)</br>
